@@ -13,6 +13,7 @@ snippet body "Body" b
 \date{\today}
 \begin{document}
 \maketitle
+$0
 \end{document}
 endsnippet
 snippet bibliography "Bibligraphy"  b
@@ -61,17 +62,17 @@ snippet minipage "Minipage"  b
 \end{minipage}
 endsnippet
 snippet scalebox "Scalebox"  b
-\scalebox{$1 0.5}{${0:${VISUAL}}}
+\scalebox{${1:0.5}}{${0:${VISUAL}}}
 endsnippet
 snippet scalepage "Scalebox Minipage"  b
-\scalebox{$1 0.5}{
+\scalebox{${1:0.5}}{
 \begin{minipage}{$2\linewidth}
 	${0:${VISUAL}}
 \end{minipage}
 }
 endsnippet
 snippet multicols "Multicols"  b
-\begin{multicols}{$1 2}
+\begin{multicols}{${1:2}}
 	${0:${VISUAL}}
 \end{multicols}
 endsnippet
@@ -90,13 +91,13 @@ snippet itemize "Itemize" bi
 endsnippet
 snippet figure "Figure" bi
 \begin{figure}
-	\caption{$0}
+	\caption{$1}
 	${0:${VISUAL}}
 \end{figure}
 endsnippet
 snippet subfigure "Subfigure" bi
-\begin{subfigure}
-	\caption{$0}
+\begin{subfigure}{${1:0.45}\linewidth}
+	\caption{$2}
 	${0:${VISUAL}}
 \end{subfigure}
 endsnippet
@@ -109,7 +110,7 @@ endsnippet
 snippet inm "Inline Math Context" w
 $${1:${VISUAL}}$$0
 endsnippet
-snippet im "Inline Math Context Indented" i
+snippet im "Inline Math Context Indented" w
 
 $
 	${1:${VISUAL}}

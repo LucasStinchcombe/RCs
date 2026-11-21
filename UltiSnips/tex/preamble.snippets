@@ -33,8 +33,6 @@ snippet preamble "Preamble" b
 		\usepackage{quantikz}
 	% ifthen
 		\usepackage{ifthen}
-	% cleveref
-		\usepackage{cleveref}
 	% tcolorbox
 		\usepackage{tcolorbox}
 	% subfigures
@@ -45,19 +43,25 @@ snippet preamble "Preamble" b
 		\usepackage{makecell}
 	% cells
 		\usepackage{dsfont}
+	% multiple columns
+		\usepackage{multicol}
+	% SI units
+		\usepackage{siunitx}
 	% apxproof
         \usepackage[bibliography=common]{apxproof}
+	% cleveref, keep after other packages but before the theorem definitions
+		\usepackage{cleveref}
 
 	% theorems
 		\newtheoremrep{definition}{Definition}
-		\newtheorem{theorem}{Theorem}
-		\newtheorem{corollary}[theorem]{Corollary}
-		\newtheorem{lemma}[theorem]{Lemma}
-		\newtheorem{proposition}[theorem]{Proposition}
-		\newtheorem{claim}{Claim}
-		\newtheorem{example}[theorem]{Example}
-		\newtheorem{conjecture}[theorem]{Conjecture}
-		\newtheorem{remark}[theorem]{Remark}
+		\newtheoremrep{theorem}{Theorem}
+		\newtheoremrep{corollary}[theorem]{Corollary}
+		\newtheoremrep{lemma}[theorem]{Lemma}
+		\newtheoremrep{proposition}[theorem]{Proposition}
+		\newtheoremrep{claim}{Claim}
+		\newtheoremrep{example}[theorem]{Example}
+		\newtheoremrep{conjecture}[theorem]{Conjecture}
+		\newtheoremrep{remark}[theorem]{Remark}
 
 	% group theory commands
 		\newcommand{\unlhdneq}{\mathrel{\ooalign{$\lneq$\cr\raise.22ex\hbox{$\lhd$}\cr}}}

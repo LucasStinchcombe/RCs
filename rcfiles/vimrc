@@ -218,6 +218,8 @@ let g:UltiSnipsExpandTrigger = '<Tab>'
 let g:UltiSnipsJumpForwardTrigger  = '<Tab>'
 " use Shift-Tab to move backward through tabstops
 let g:UltiSnipsJumpBackwardTrigger = '<S-Tab>'
+" new/empty .tex files default to plaintex, where the tex snippets don't load
+let g:tex_flavor = 'latex'
 " }}}
 "
 " Folding {{{
