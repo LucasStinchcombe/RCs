@@ -4,6 +4,9 @@
 set nocompatible              " be iMproved, required
 filetype off                  " required
 
+" SYNC: Neovim skips this list and installs its own plugins with vim.pack;
+" add new plugins (or their Neovim equivalent) to rcfiles/nvim/init.lua > Plugins
+if !has('nvim')
 " set the runtime path to include Vundle and initialize
 set rtp+=~/.vim/bundle/Vundle.vim
 call vundle#begin()
@@ -31,9 +34,12 @@ Plugin 'dense-analysis/ale'
 Plugin 'vim-airline/vim-airline'
 " CTRLP
 Plugin 'ctrlpvim/ctrlp.vim'
+" Tidal Cycles
+Plugin 'tidalcycles/vim-tidal'
 
 " All of your Plugins must be added before the following line
 call vundle#end()            " required
+endif
 filetype plugin indent on    " required
 " To ignore plugin indent changes, instead use:
 "filetype plugin on
@@ -71,10 +77,12 @@ set number
 nnoremap <leader>l :call ToggleCmd("number")<CR>
 " toggle relative numbers
 noremap <leader>r :call ToggleCmd("relativenumber")<CR>
+if !has('nvim') " SYNC: nvim maps ,a and ,z in rcfiles/nvim/init.lua
 " toggle ALE Linting
 noremap <leader>a :ALEToggle<CR>
 " Fuzzy file find by CTRLP
 noremap <leader>z :CtrlP<CR>
+endif
 " Fix for colors looking different in tmux
 set background=dark
 
@@ -86,6 +94,7 @@ set wrap
 " highlight search results
 set hlsearch
 " highlight trailing spaces
+" SYNC: colour also set in rcfiles/nvim/init.lua > UI
 highlight TrailingSpace ctermbg=red guibg=red
 autocmd BufWinEnter * 2match TrailingSpace /\s\+$/
 " Green Comments
@@ -111,6 +120,7 @@ set shiftwidth=4
 " round to nearest multiple of shiftwidth
 set shiftround
 " highlight Tabs
+" SYNC: colour also set in rcfiles/nvim/init.lua > UI
 highlight Tabs ctermbg=238
 autocmd BufWinEnter * match Tabs /\t/
 " toggle expandtab
@@ -131,6 +141,7 @@ set smartindent             " smart indent
 set incsearch               " searches as you type with '/'
 
 set backspace=indent,eol,start " backspace over everything in insert mode
+" SYNC: these dirs are copied to rcfiles/nvim/init.lua > Fuzzy file finder
 set wildignore+=*/node_modules/*
 set wildignore+=*/venv/*
 " }}}
@@ -146,6 +157,7 @@ set mouse=
 nnoremap <leader>m :call ToggleMouse()<CR>
 
 " move between windows sensibly
+" SYNC: mirrored for terminal mode in rcfiles/nvim/init.lua > Terminal
 nmap <C-j> <C-w>j
 nmap <C-k> <C-w>k
 nmap <C-h> <C-w>h
@@ -205,10 +217,18 @@ highlight Directory  cterm=bold ctermfg=105  guifg=#8787ff
 " -----------------------------------------------------
 
 " nerdTree {{{
+if !has('nvim') " nvim uses nvim-tree, see init.lua
 nmap <silent> <leader>f :NERDTreeToggle<cr>
+endif
+" SYNC: arrows and NERDTreeIgnore are copied to rcfiles/nvim/init.lua > File tree
 let NERDTreeDirArrows=0
 let NERDTreeDirArrowExpandable='+'
 let NERDTreeDirArrowCollapsible='~'
+let NERDTreeIgnore = ['\.pdf$', '\.aux$', '\.axp$', '\.fdb_latexmk$', '\.fls', '\.blg', '\.bbl']
+" SYNC: copied to rcfiles/nvim/init.lua > Fuzzy file finder
+let g:ctrlp_custom_ignore = {
+  \ 'file': '\v\.(aux|log|toc|bbl|blg|out|fdb_latexmk|fls|pdf)$',
+  \ }
 " }}}
 
 " UltiSnips {{{
