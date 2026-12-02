@@ -270,14 +270,14 @@ scnvim.setup({
 
 -- Terminal {{{
 -- NVIM: carried over from the old nvimrc; the vimrc has no terminal mappings.
--- `,c` opens a terminal in the current window; press `i` to type in it (as
--- when moving into a terminal window). Esc returns to Normal mode
+-- `,c` opens a terminal in the current window, ready to type in. When moving
+-- into a terminal window, press `i` to type. Esc returns to Normal mode
 -- (to scroll, search, yank; `i` goes back), so Esc no longer reaches programs
 -- in the terminal. <C-[> is mapped too: terminals that support extended keys
 -- send it as a different key from Esc.
 vim.keymap.set('t', '<Esc>', [[<C-\><C-n>]])
 vim.keymap.set('t', '<C-[>', [[<C-\><C-n>]])
-vim.keymap.set('n', '<leader>c', '<Cmd>terminal<CR>')
+vim.keymap.set('n', '<leader>c', '<Cmd>terminal<CR>i')
 -- SYNC: these mirror vimrc: Movement > `nmap <C-j> <C-w>j` etc., so the same
 --   keys move between windows from inside a terminal.
 vim.keymap.set('t', '<C-j>', [[<C-\><C-n><C-w>j]])
