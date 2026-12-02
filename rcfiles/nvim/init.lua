@@ -79,12 +79,22 @@ end
 -- file must come after this line.
 -- It's found through this dir's real path, not ~/.vimrc, so it also works
 -- before bootstrap/vimrc.sh has created ~/.vimrc.
+-- The colorscheme (see UI) loads first, so the vimrc's `highlight` tweaks land
+-- on top of it. Loaded after the vimrc, it would wipe them.
+vim.cmd.colorscheme('vim')
 vim.cmd.source(vim.fs.dirname(vim.fn.resolve(vim.fn.stdpath('config'))) .. '/vimrc')
 -- }}}
 
 -- UI {{{
--- Colours: Neovim's built-in default colorscheme, with the vimrc's colour
--- tweaks on top. No :colorscheme is run, so nothing overrides them.
+-- Colours: the built-in `vim` colorscheme, which is Vim's own classic default
+-- colours (yellow, cyan, pink, magenta, green and orange on the terminal's
+-- background), toned down by `punch` below, with the vimrc's colour tweaks on
+-- top. It's loaded in Shared vimrc above, just before the vimrc. To try
+-- others live: `:colorscheme <Tab>`; to keep one, change the name there.
+-- Built-ins from calmest to punchiest: default, habamax, lunaperche, sorbet,
+-- slate, retrobox, vim, wildcharm.
+-- SYNC: Vim has no :colorscheme either, so both editors use Vim's default
+--   colours (the hues match; Neovim's are less saturated).
 -- vimrc: UI Config > `background=dark`, `highlight Comment/Search/IncSearch/
 --          TrailingSpace`;
 --        Tabs and Spaces > `highlight Tabs`;
@@ -93,7 +103,8 @@ vim.cmd.source(vim.fs.dirname(vim.fn.resolve(vim.fn.stdpath('config'))) .. '/vim
 -- NVIM: 24-bit colour (kept from the old nvimrc). The vimrc doesn't set it, so
 --   Vim draws with each highlight's cterm colours and Neovim with its gui ones.
 -- DIFFERS: as a result, where the vimrc gives only cterm colours Neovim
---   ignores them: Search keeps Neovim's default look, and Tabs gets a gui
+--   ignores them: Search keeps the colorscheme's black on yellow (grey on
+--   blue in Vim), and Tabs gets a gui
 --   colour below. Where both are given they don't always agree: the Diff
 --   groups are bold green on dark blue in Vim (cterm) but red in Neovim
 --   (guibg=Red).
@@ -105,9 +116,27 @@ vim.o.termguicolors = true
 -- gives it no gui colour. Both are re-applied after any :colorscheme, which
 -- wipes user-defined groups.
 -- SYNC: the colours (red; cterm 238).
+-- `punch` sets how saturated the `vim` colorscheme's syntax colours are:
+-- 1 is as in Vim, 0 is grey. Each colour keeps its brightness.
+local punch = 0.8
+local function tone(rgb)
+  local r, g, b = bit.rshift(rgb, 16), bit.band(bit.rshift(rgb, 8), 0xff), bit.band(rgb, 0xff)
+  local y = 0.299 * r + 0.587 * g + 0.114 * b
+  local function mix(c) return math.floor(y + punch * (c - y) + 0.5) end
+  return mix(r) * 0x10000 + mix(g) * 0x100 + mix(b)
+end
 local function user_highlights()
   vim.api.nvim_set_hl(0, 'TrailingSpace', { ctermbg = 'red', bg = 'red' })
   vim.api.nvim_set_hl(0, 'Tabs', { ctermbg = 238, bg = '#444444' })
+  if vim.g.colors_name == 'vim' then
+    for _, name in ipairs({ 'Constant', 'Special', 'Identifier', 'Statement', 'PreProc', 'Type' }) do
+      local hl = vim.api.nvim_get_hl(0, { name = name })
+      if hl.fg then
+        hl.fg = tone(hl.fg)
+        vim.api.nvim_set_hl(0, name, hl)
+      end
+    end
+  end
 end
 user_highlights()
 vim.api.nvim_create_autocmd('ColorScheme', {
@@ -138,7 +167,29 @@ require('lualine').setup({
 -- DIFFERS: '^\\.git$' is extra. NERDTree hides every dotfile by default;
 --   nvim-tree shows them, so only .git is hidden.
 -- git_ignored = false shows gitignored files, as NERDTree does.
+-- NERDTree's open keys, added on top of nvim-tree's defaults (`g?` lists them):
+--   i  horizontal split    (nvim-tree: <C-x>)
+--   s  vertical split      (nvim-tree: <C-v>; replaces its `s` = system open)
+--   t  new tab             (nvim-tree: <C-t>)
+--   go preview, keeping the cursor in the tree (nvim-tree: <Tab>)
+-- The splits open next to the last window you used, as in NERDTree, rather
+-- than nvim-tree's default of asking which window to split.
+-- DIFFERS: NERDTree's other keys aren't copied, and nvim-tree uses some of
+--   them for file operations, e.g. `x` cut, `p` paste, `u` rename, `m` mark.
+local function tree_on_attach(bufnr)
+  local api = require('nvim-tree.api')
+  api.map.on_attach.default(bufnr)
+  local function map(lhs, fn, desc)
+    vim.keymap.set('n', lhs, fn, { buffer = bufnr, nowait = true, silent = true, desc = 'nvim-tree: ' .. desc })
+  end
+  map('i', api.node.open.horizontal_no_picker, 'Open: Horizontal Split')
+  map('s', api.node.open.vertical_no_picker, 'Open: Vertical Split')
+  map('t', api.node.open.tab, 'Open: New Tab')
+  map('go', api.node.open.preview_no_picker, 'Open Preview')
+end
+
 require('nvim-tree').setup({
+  on_attach = tree_on_attach,
   renderer = {
     icons = {
       show = { file = false, folder = false, folder_arrow = true, git = false },
@@ -276,8 +327,11 @@ scnvim.setup({
 
 -- Terminal {{{
 -- NVIM: carried over from the old nvimrc; the vimrc has no terminal mappings.
--- `,c` opens a terminal in the current window. <C-[> (the same key as Esc)
--- returns to Normal mode, so Esc no longer reaches programs in the terminal.
+-- `,c` opens a terminal in the current window. Esc returns to Normal mode
+-- (to scroll, search, yank; `i` goes back), so Esc no longer reaches programs
+-- in the terminal. <C-[> is mapped too: terminals that support extended keys
+-- send it as a different key from Esc.
+vim.keymap.set('t', '<Esc>', [[<C-\><C-n>]])
 vim.keymap.set('t', '<C-[>', [[<C-\><C-n>]])
 vim.keymap.set('n', '<leader>c', '<Cmd>terminal<CR>')
 -- SYNC: these mirror vimrc: Movement > `nmap <C-j> <C-w>j` etc., so the same
@@ -292,13 +346,19 @@ vim.keymap.set('t', '<leader>f', [[<C-\><C-n><Cmd>NvimTreeToggle<CR>]])
 -- This waits until Neovim is idle, then only acts if a terminal is still the
 -- current window. Plugins like vim-tidal open a terminal and jump straight
 -- back to your file; acting immediately would leave you in Insert mode there.
+-- Opening a terminal fires several of these events at once; `pending` makes
+-- sure only one `i` is sent, or the extra ones get typed into the shell.
+local pending = false
 vim.api.nvim_create_autocmd({ 'TermOpen', 'BufWinEnter', 'WinEnter' }, {
   group = vim.api.nvim_create_augroup('user_terminal', { clear = true }),
   pattern = 'term://*',
   callback = function()
+    if pending then return end
+    pending = true
     vim.api.nvim_create_autocmd('SafeState', {
       once = true,
       callback = function()
+        pending = false
         if vim.bo.buftype == 'terminal' and vim.fn.mode() == 'n' then
           vim.api.nvim_feedkeys('i', 'n', false) -- :startinsert would wait for a key
         end
