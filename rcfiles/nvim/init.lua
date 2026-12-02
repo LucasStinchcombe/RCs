@@ -167,6 +167,18 @@ for _, name in ipairs({ 'texlab', 'pyright', 'ruff', 'bashls', 'clangd', 'lua_ls
     vim.lsp.enable(name)
   end
 end
+-- NVIM: Insert-mode <C-o> opens completion (<C-x><C-o>; replaces "run one
+-- Normal command") and, like <C-n>, moves to the next item when pressed
+-- again. <Tab> moves back while a completion menu is open.
+-- SYNC: otherwise <Tab> is UltiSnips (vimrc: UltiSnips > triggers); set on
+--   VimEnter because UltiSnips maps <Tab> after this file runs.
+vim.keymap.set('i', '<C-o>', function() return vim.fn.pumvisible() == 1 and '<C-n>' or '<C-x><C-o>' end, { expr = true })
+local tab = has_pynvim and '<C-r>=UltiSnips#ExpandSnippetOrJump()<CR>' or '<Tab>'
+vim.api.nvim_create_autocmd('VimEnter', {
+  callback = function()
+    vim.keymap.set('i', '<Tab>', function() return vim.fn.pumvisible() == 1 and '<C-p>' or tab end, { expr = true, silent = true })
+  end,
+})
 -- }}}
 
 -- SuperCollider {{{
