@@ -221,7 +221,8 @@ vim.keymap.set('n', '<leader>z', ':find ')
 -- vimrc: Vundle > ALE; UI Config > `,a` ALEToggle;
 --        Windows and Tabs > g:ale_pattern_options.
 -- ALE ran external linters; Neovim uses language servers instead. A server is
--- only enabled if its program is installed (e.g. `dnf install texlab`), so
+-- only enabled if its program is on the PATH (e.g. texlab, from its GitHub
+-- releases, in ~/.local/bin), so
 -- with none installed this section does nothing. Errors and warnings show
 -- with Neovim's defaults: underlined, with a marker in the left column.
 -- DIFFERS: the vimrc turns ALE off for .tex files; texlab is on here.
@@ -269,7 +270,8 @@ scnvim.setup({
 
 -- Terminal {{{
 -- NVIM: carried over from the old nvimrc; the vimrc has no terminal mappings.
--- `,c` opens a terminal in the current window. Esc returns to Normal mode
+-- `,c` opens a terminal in the current window; press `i` to type in it (as
+-- when moving into a terminal window). Esc returns to Normal mode
 -- (to scroll, search, yank; `i` goes back), so Esc no longer reaches programs
 -- in the terminal. <C-[> is mapped too: terminals that support extended keys
 -- send it as a different key from Esc.
@@ -284,28 +286,7 @@ vim.keymap.set('t', '<C-h>', [[<C-\><C-n><C-w>h]])
 vim.keymap.set('t', '<C-l>', [[<C-\><C-n><C-w>l]])
 -- The File tree `,f` mapping above, from terminal mode.
 vim.keymap.set('t', '<leader>f', [[<C-\><C-n><Cmd>NvimTreeToggle<CR>]])
--- Start Terminal mode when a terminal window opens or is entered.
--- This waits until Neovim is idle, then only acts if a terminal is still the
--- current window. Plugins like vim-tidal open a terminal and jump straight
--- back to your file; acting immediately would leave you in Insert mode there.
--- Opening a terminal fires several of these events at once; `pending` makes
--- sure only one `i` is sent, or the extra ones get typed into the shell.
-local pending = false
-vim.api.nvim_create_autocmd({ 'TermOpen', 'BufWinEnter', 'WinEnter' }, {
-  group = vim.api.nvim_create_augroup('user_terminal', { clear = true }),
-  pattern = 'term://*',
-  callback = function()
-    if pending then return end
-    pending = true
-    vim.api.nvim_create_autocmd('SafeState', {
-      once = true,
-      callback = function()
-        pending = false
-        if vim.bo.buftype == 'terminal' and vim.fn.mode() == 'n' then
-          vim.api.nvim_feedkeys('i', 'n', false) -- :startinsert would wait for a key
-        end
-      end,
-    })
-  end,
-})
+-- SYNC: the vimrc skips its trailing-space and tab highlights in terminals,
+--   but `,c` (:terminal) becomes one only after that check, so clear them here.
+vim.api.nvim_create_autocmd('TermOpen', { command = 'match none | 2match none' })
 -- }}}

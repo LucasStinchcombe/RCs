@@ -95,7 +95,9 @@ set wrap
 set hlsearch
 " highlight trailing spaces
 highlight TrailingSpace ctermbg=red guibg=red
-autocmd BufWinEnter * 2match TrailingSpace /\s\+$/
+" only in file windows, not terminals, help or the file tree
+" SYNC: Neovim also clears this in rcfiles/nvim/init.lua > Terminal
+autocmd BufWinEnter * if &buftype == '' | 2match TrailingSpace /\s\+$/ | else | 2match none | endif
 " Green Comments
 highlight Comment ctermfg=008000 guifg=#008000
 " Blue Search Hits (gui* for Neovim's 24-bit colour)
@@ -120,7 +122,8 @@ set shiftwidth=4
 set shiftround
 " highlight Tabs (guibg is the same grey, for Neovim's 24-bit colour)
 highlight Tabs ctermbg=238 guibg=#444444
-autocmd BufWinEnter * match Tabs /\t/
+" only in file windows, like TrailingSpace above
+autocmd BufWinEnter * if &buftype == '' | match Tabs /\t/ | else | match none | endif
 " toggle expandtab
 nnoremap <leader>t :call ToggleCmd("expandtab")<CR>
 " toggle paste
