@@ -104,20 +104,16 @@ vim.cmd.source(vim.fs.dirname(vim.fn.resolve(vim.fn.stdpath('config'))) .. '/vim
 --   Vim draws with each highlight's cterm colours and Neovim with its gui ones.
 -- DIFFERS: as a result, where the vimrc gives only cterm colours Neovim
 --   ignores them: Search keeps the colorscheme's black on yellow (grey on
---   blue in Vim), and Tabs gets a gui
---   colour below. Where both are given they don't always agree: the Diff
+--   blue in Vim). Where both are given they don't always agree: the Diff
 --   groups are bold green on dark blue in Vim (cterm) but red in Neovim
 --   (guibg=Red).
+-- TrailingSpace and Tabs are set up entirely by the vimrc (colours and
+-- matching), so nothing is needed here.
 vim.o.termguicolors = true
 
--- TrailingSpace and Tabs. The matching itself (`2match TrailingSpace`,
--- `match Tabs`) comes from the vimrc's BufWinEnter autocmds; only colours are
--- set here. Tabs gets #444444, the same grey as cterm 238, because the vimrc
--- gives it no gui colour. Both are re-applied after any :colorscheme, which
--- wipes user-defined groups.
--- SYNC: the colours (red; cterm 238).
 -- `punch` sets how saturated the `vim` colorscheme's syntax colours are:
--- 1 is as in Vim, 0 is grey. Each colour keeps its brightness.
+-- 1 is as in Vim, 0 is grey. Each colour keeps its brightness. Re-applied
+-- whenever the colorscheme is (re)loaded.
 local punch = 0.8
 local function tone(rgb)
   local r, g, b = bit.rshift(rgb, 16), bit.band(bit.rshift(rgb, 8), 0xff), bit.band(rgb, 0xff)
@@ -125,23 +121,20 @@ local function tone(rgb)
   local function mix(c) return math.floor(y + punch * (c - y) + 0.5) end
   return mix(r) * 0x10000 + mix(g) * 0x100 + mix(b)
 end
-local function user_highlights()
-  vim.api.nvim_set_hl(0, 'TrailingSpace', { ctermbg = 'red', bg = 'red' })
-  vim.api.nvim_set_hl(0, 'Tabs', { ctermbg = 238, bg = '#444444' })
-  if vim.g.colors_name == 'vim' then
-    for _, name in ipairs({ 'Constant', 'Special', 'Identifier', 'Statement', 'PreProc', 'Type' }) do
-      local hl = vim.api.nvim_get_hl(0, { name = name })
-      if hl.fg then
-        hl.fg = tone(hl.fg)
-        vim.api.nvim_set_hl(0, name, hl)
-      end
+local function tone_syntax()
+  if vim.g.colors_name ~= 'vim' then return end
+  for _, name in ipairs({ 'Constant', 'Special', 'Identifier', 'Statement', 'PreProc', 'Type' }) do
+    local hl = vim.api.nvim_get_hl(0, { name = name })
+    if hl.fg then
+      hl.fg = tone(hl.fg)
+      vim.api.nvim_set_hl(0, name, hl)
     end
   end
 end
-user_highlights()
+tone_syntax()
 vim.api.nvim_create_autocmd('ColorScheme', {
-  group = vim.api.nvim_create_augroup('user_highlights', { clear = true }),
-  callback = user_highlights,
+  group = vim.api.nvim_create_augroup('tone_syntax', { clear = true }),
+  callback = tone_syntax,
 })
 
 -- Statusline. vimrc: Vundle > vim-airline (the vimrc has no airline settings).

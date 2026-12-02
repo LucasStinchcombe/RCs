@@ -94,7 +94,6 @@ set wrap
 " highlight search results
 set hlsearch
 " highlight trailing spaces
-" SYNC: colour also set in rcfiles/nvim/init.lua > UI
 highlight TrailingSpace ctermbg=red guibg=red
 autocmd BufWinEnter * 2match TrailingSpace /\s\+$/
 " Green Comments
@@ -119,9 +118,8 @@ set expandtab
 set shiftwidth=4
 " round to nearest multiple of shiftwidth
 set shiftround
-" highlight Tabs
-" SYNC: colour also set in rcfiles/nvim/init.lua > UI
-highlight Tabs ctermbg=238
+" highlight Tabs (guibg is the same grey, for Neovim's 24-bit colour)
+highlight Tabs ctermbg=238 guibg=#444444
 autocmd BufWinEnter * match Tabs /\t/
 " toggle expandtab
 nnoremap <leader>t :call ToggleCmd("expandtab")<CR>
