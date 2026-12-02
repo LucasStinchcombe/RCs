@@ -1,49 +1,24 @@
 -- Neovim config (~/.config/nvim -> ~/RCs/rcfiles/nvim)
---
--- How this relates to rcfiles/vimrc
--- ---------------------------------
--- Load order:
---   1. Plugins are registered with vim.pack (Plugins section).
---   2. rcfiles/vimrc is sourced. Everything in it applies to Neovim too
---      (options, mappings, functions, folding, UltiSnips settings), except the
---      parts wrapped in `if !has('nvim')`: the Vundle block and the ,a ,z ,f
---      mappings for ALE, CtrlP and NERDTree.
---   3. The rest of this file supplies Neovim replacements for most Vim-only
---      parts, plus a few Neovim-only extras.
---
--- Comment tags, for checking this file against the vimrc:
---   vimrc: <section> > <setting>
---            The vimrc fold section (the name before its {{{) and the setting
---            this code replaces or mirrors.
---   SYNC     A value copied from the vimrc. Change both together; the vimrc
---            copy is tagged SYNC as well.
---   DIFFERS  A known, deliberate difference from what Vim does.
---   NVIM     Neovim-only; there is nothing to compare in the vimrc.
--- List them with: grep -n 'SYNC\|DIFFERS' rcfiles/nvim/init.lua rcfiles/vimrc
+-- Registers plugins, sources rcfiles/vimrc (its Vim-only parts are wrapped in
+-- `if !has('nvim')`), then adds the Neovim replacements below.
+-- Tags for comparing with the vimrc:
+--   vimrc: <section> > <setting>   what the code replaces or mirrors
+--   SYNC      copied from the vimrc; change both
+--   DIFFERS   deliberate difference from Vim
+--   NVIM      Neovim-only
+-- grep -n 'SYNC\|DIFFERS' rcfiles/nvim/init.lua rcfiles/vimrc
 
 -- Plugins {{{
--- vimrc: Vundle > Plugin list. Each Vim plugin and what Neovim uses instead:
---   VundleVim/Vundle.vim      -> vim.pack, built in (0.12+)
---   scrooloose/nerdtree       -> nvim-tree.lua                (File tree)
---   ctrlpvim/ctrlp.vim        -> built-in :find, no plugin    (Fuzzy file finder)
---   dense-analysis/ale        -> built-in LSP + nvim-lspconfig (LSP)
---   vim-airline/vim-airline   -> lualine.nvim                 (UI)
---   sbl/scvim                 -> scnvim                       (SuperCollider)
---   SirVer/ultisnips          -> same plugin                  (added just below)
---   honza/vim-snippets        -> same plugin                  (added just below)
---   tidalcycles/vim-tidal     -> same plugin                  (Tidal)
---   cespare/vim-toml, chr4/nginx.vim, hashivim/vim-terraform
---                             -> nothing: Neovim's runtime has these filetypes
--- DIFFERS: copilot.vim is installed for Vim only (~/.vim/pack), so the
---   vimrc's `g:copilot_enabled` (Windows and Tabs) does nothing here.
--- SYNC: when adding a plugin to the Vundle list, add it (or its Neovim
---   equivalent) here too.
---
--- Plugins are registered before the vimrc is sourced because the vimrc runs
--- `filetype plugin indent on`; plugins added after that never get their
--- ftdetect scripts read (e.g. vim-tidal's *.tidal detection).
--- Versions are pinned in nvim-pack-lock.json next to this file; commit it.
--- Update: :lua vim.pack.update()    Remove: :lua vim.pack.del({ 'name' })
+-- vimrc: Vundle. Neovim equivalents:
+--   Vundle -> vim.pack    nerdtree -> nvim-tree    ctrlp -> :find (below)
+--   ale -> LSP            airline -> lualine       scvim -> scnvim
+--   ultisnips, vim-snippets, vim-tidal -> the same plugins
+--   vim-toml, nginx.vim, vim-terraform -> built into Neovim
+-- SYNC: add new Vundle plugins (or their equivalent) here too.
+-- DIFFERS: copilot.vim is Vim-only (~/.vim/pack).
+-- Added before the vimrc's `filetype plugin indent on` so their ftdetect
+-- scripts load (e.g. *.tidal). Pinned in nvim-pack-lock.json.
+-- Update: :lua vim.pack.update()   Remove: :lua vim.pack.del({ 'name' })
 vim.pack.add({
   'https://github.com/nvim-lualine/lualine.nvim',
   'https://github.com/nvim-tree/nvim-tree.lua',
@@ -52,18 +27,10 @@ vim.pack.add({
   'https://github.com/tidalcycles/vim-tidal',
 })
 
--- UltiSnips. No Lua snippet engine reads UltiSnips files, so both editors use it.
--- vimrc: UltiSnips > the <Tab>/<S-Tab> triggers and g:tex_flavor are set in the
---   vimrc and shared, so nothing is repeated here.
--- Snippet files: Vim reads ~/.vim/UltiSnips (linked by bootstrap/ultisnips.sh);
---   Neovim reads ./UltiSnips, a symlink in this dir. Both are ~/RCs/UltiSnips.
--- DIFFERS: Neovim needs the pynvim package (Vim uses its built-in +python3).
---   Without it, Neovim runs with no snippets and prints a warning.
---   has('python3') can't be used to check: Fedora's sysinit.vim sets
---   python3_host_prog, which makes it report 1 even when pynvim is missing.
--- DIFFERS: vimrc: Basics > `,s` re-sources the config and then calls
---   UltiSnips#RefreshSnippets(); the second part errors here while UltiSnips
---   is disabled.
+-- UltiSnips, shared with Vim (settings in the vimrc; snippets in
+-- ./UltiSnips -> ~/RCs/UltiSnips).
+-- DIFFERS: needs pynvim (dnf install python3-neovim); without it there are no
+--   snippets and `,s` errors. has('python3') can't tell on Fedora.
 local py = vim.fn.expand(vim.g.python3_host_prog or 'python3')
 local has_pynvim = vim.fn.executable(py) == 1
   and vim.system({ py, '-c', 'import importlib.util as u, sys; sys.exit(u.find_spec("pynvim") is None)' }):wait().code == 0
@@ -75,38 +42,23 @@ end
 -- }}}
 
 -- Shared vimrc {{{
--- This sets mapleader to ',' (vimrc: Leader), so every <leader> mapping in this
--- file must come after this line.
--- It's found through this dir's real path, not ~/.vimrc, so it also works
--- before bootstrap/vimrc.sh has created ~/.vimrc.
--- The colorscheme (see UI) loads first, so the vimrc's `highlight` tweaks land
--- on top of it. Loaded after the vimrc, it would wipe them.
+-- Sets mapleader (,), so <leader> maps must come after. Found via this dir's
+-- real path, so it works before ~/.vimrc exists. The colorscheme loads first
+-- so the vimrc's `highlight` lines override it.
 vim.cmd.colorscheme('vim')
 vim.cmd.source(vim.fs.dirname(vim.fn.resolve(vim.fn.stdpath('config'))) .. '/vimrc')
 -- }}}
 
 -- UI {{{
--- Colours: the built-in `vim` colorscheme (Vim's classic default colours),
--- loaded in Shared vimrc above so the vimrc's `highlight` tweaks land on top.
--- Try others live with `:colorscheme <Tab>`; to keep one, change the name there.
--- SYNC: Vim has no :colorscheme, so it uses these same default colours.
--- vimrc: UI Config > `background=dark`, `highlight Comment/Search/IncSearch/
---          TrailingSpace` (and its `2match`);
---        Tabs and Spaces > `highlight Tabs` (and its `match`);
---        Windows and Tabs > `highlight DiffAdd/DiffDelete/DiffChange/DiffText/
---          Directory`.
--- NVIM: 24-bit colour (kept from the old nvimrc). Vim draws each highlight's
---   cterm colours (from the terminal's palette), Neovim its gui ones, so the
---   same colours are brighter here.
--- SYNC: every vimrc `highlight` needs gui* colours matching its cterm* ones,
---   or Neovim ignores it.
+-- vimrc: the `highlight` lines. `vim` is Vim's default colours, as in Vim.
+-- SYNC: give each vimrc `highlight` gui* colours matching its cterm* ones;
+--   with termguicolors, Neovim uses only the gui ones.
 vim.o.termguicolors = true
 
--- Statusline. vimrc: Vundle > vim-airline (the vimrc has no airline settings).
--- ASCII only (no icon font), in keeping with the vimrc's ASCII NERDTree arrows.
+-- Statusline. vimrc: Vundle > vim-airline. ASCII only, no icon font.
 require('lualine').setup({
   options = {
-    theme = 'auto', -- colours taken from the current colorscheme
+    theme = 'auto', -- colours from the colorscheme
     icons_enabled = false,
     component_separators = '|',
     section_separators = '',
@@ -115,23 +67,17 @@ require('lualine').setup({
 -- }}}
 
 -- File tree {{{
--- vimrc: nerdTree > `,f` NERDTreeToggle, NERDTreeDirArrow*, NERDTreeIgnore.
--- nvim-tree stands in for NERDTree. The arrows and the ignore list are read
--- from the vimrc's NERDTree settings, so change them there.
--- Keys: nvim-tree's own (`g?` lists them) plus NERDTree's open keys:
---   i split, s vsplit (replacing nvim-tree's `s`, open with the system app),
---   t tab, go preview (the cursor stays in the tree).
--- DIFFERS: NERDTree's other keys aren't copied; nvim-tree uses some of them
---   for file operations, e.g. `x` cut, `p` paste, `u` rename, `m` mark.
--- DIFFERS: NERDTree hides every dotfile; nvim-tree shows them, so only .git
---   is hidden.
+-- vimrc: nerdTree. The arrows and ignore list come from its NERDTree settings.
+-- Keys: nvim-tree's (`g?` lists them) plus NERDTree's i split, s vsplit,
+-- t tab, go preview.
+-- DIFFERS: other NERDTree keys aren't mapped (x, p, u, m are file operations
+--   here), and dotfiles other than .git are shown.
 require('nvim-tree').setup({
   on_attach = function(buf)
     local api = require('nvim-tree.api')
     api.map.on_attach.default(buf)
-    -- 'n' = Normal mode; `buffer` limits the key to the tree window. The
-    -- _no_picker versions split the last window you used, like NERDTree,
-    -- instead of asking which window to split.
+    -- 'n' = Normal mode, in the tree window only. _no_picker splits the last
+    -- window used, like NERDTree, instead of asking which.
     local function map(key, action) vim.keymap.set('n', key, action, { buffer = buf }) end
     map('i', api.node.open.horizontal_no_picker)
     map('s', api.node.open.vertical_no_picker)
@@ -156,23 +102,17 @@ vim.keymap.set('n', '<leader>f', '<Cmd>NvimTreeToggle<CR>')
 -- }}}
 
 -- Fuzzy file finder {{{
--- vimrc: UI Config > `,z` CtrlP; nerdTree > g:ctrlp_custom_ignore;
---        Tabs and Spaces > wildignore; Utils > `set path+=**`.
--- CtrlP is replaced by Neovim's own :find. `findfunc` lists files with
--- ripgrep, and command-line autocompletion shows the matches as you type.
--- `,z` opens `:find `; <Tab>/<S-Tab> pick a match, <CR> opens it.
--- SYNC: `ignore` = the ctrlp_custom_ignore extensions plus the wildignore
---   directories (node_modules, venv).
--- DIFFERS: ripgrep also skips anything listed in .gitignore; CtrlP doesn't.
---   Both skip hidden files.
--- DIFFERS: if rg isn't installed, :find falls back to the vimrc's `path+=**`
---   and wildignore, with no popup.
+-- vimrc: `,z` CtrlP. `,z` opens :find with fuzzy matches from ripgrep shown
+-- as you type (:help fuzzy-file-picker); <Tab> picks, <CR> opens.
+-- SYNC: `ignore` = the ctrlp_custom_ignore extensions + wildignore dirs.
+-- DIFFERS: rg also skips gitignored files. Without rg, :find uses the
+--   vimrc's `path+=**`, not fuzzy.
 if vim.fn.executable('rg') == 1 then
   local ignore = {
     'node_modules', 'venv',
     '*.aux', '*.log', '*.toc', '*.bbl', '*.blg', '*.out', '*.fdb_latexmk', '*.fls', '*.pdf',
   }
-  local files -- cached for one :find, cleared when the command line closes
+  local files -- cached for one :find
   function _G.RgFind(arg, _)
     if not files then
       local cmd = { 'rg', '--files' }
@@ -185,9 +125,7 @@ if vim.fn.executable('rg') == 1 then
   end
   vim.o.findfunc = 'v:lua.RgFind'
 
-  -- The popup only opens for :find. 'wildmode' is changed while a :find is
-  -- being typed and restored afterwards, so <Tab> completion in other
-  -- commands behaves as before (the vimrc doesn't set 'wildmode').
+  -- Popup as you type, for :find only; 'wildmode' is restored afterwards.
   local find_group = vim.api.nvim_create_augroup('user_find', { clear = true })
   local saved_wildmode
   vim.api.nvim_create_autocmd('CmdlineChanged', {
@@ -206,7 +144,7 @@ if vim.fn.executable('rg') == 1 then
     group = find_group,
     pattern = ':',
     callback = function()
-      files = nil -- rescan on the next :find
+      files = nil -- rescan next time
       if saved_wildmode then
         vim.o.wildmode = saved_wildmode
         saved_wildmode = nil
@@ -218,18 +156,11 @@ vim.keymap.set('n', '<leader>z', ':find ')
 -- }}}
 
 -- LSP {{{
--- vimrc: Vundle > ALE; UI Config > `,a` ALEToggle;
---        Windows and Tabs > g:ale_pattern_options.
--- ALE ran external linters; Neovim uses language servers instead. A server is
--- only enabled if its program is on the PATH (e.g. texlab, from its GitHub
--- releases, in ~/.local/bin), so
--- with none installed this section does nothing. Errors and warnings show
--- with Neovim's defaults: underlined, with a marker in the left column.
--- DIFFERS: the vimrc turns ALE off for .tex files; texlab is on here.
--- DIFFERS: no `,a` toggle (ALEToggle in Vim).
--- NVIM: built-in LSP maps: K hover, grn rename, gra code action,
---   grr references, gri implementation, gO symbols, [d / ]d next/previous
---   diagnostic, <C-s> signature help (Insert mode).
+-- vimrc: ALE. A server is enabled only if its program is on the PATH
+-- (texlab: the GitHub release binary in ~/.local/bin).
+-- DIFFERS: no `,a` toggle, and .tex is included (ALE is off for .tex).
+-- NVIM: K hover, grn rename, gra code action, grr references,
+--   gri implementation, gO symbols, [d ]d diagnostics, <C-s> signature help.
 for _, name in ipairs({ 'texlab', 'pyright', 'ruff', 'bashls', 'clangd', 'lua_ls', 'terraformls' }) do
   local cmd = vim.lsp.config[name] and vim.lsp.config[name].cmd
   if type(cmd) == 'table' and vim.fn.executable(cmd[1]) == 1 then
@@ -239,14 +170,10 @@ end
 -- }}}
 
 -- SuperCollider {{{
--- vimrc: Vundle > sbl/scvim. The vimrc has no scvim settings, so these copy
--- scvim's own defaults: F5 sends the block (or selection), F6 sends the line
--- (or selection), F12 hard-stops, `,sk` recompiles. K opens help, which scnvim
--- sets up itself (through 'keywordprg').
--- DIFFERS: scvim's `,sd` `,sj` `,si` `,sr` (help, definition, implementation,
---   references for the word under the cursor) and <C-Tab> argument hints
---   aren't mapped.
--- NVIM: run :SCNvimGenerateAssets once to get syntax highlighting.
+-- vimrc: Vundle > scvim. scvim's default keys: F5 block, F6 line (both send
+-- the selection in Visual mode), F12 hard stop, `,sk` recompile; K help.
+-- DIFFERS: scvim's `,sd` `,sj` `,si` `,sr` and <C-Tab> aren't mapped.
+-- NVIM: run :SCNvimGenerateAssets once for syntax highlighting.
 local scnvim = require('scnvim')
 local map = scnvim.map
 scnvim.setup({
@@ -260,33 +187,25 @@ scnvim.setup({
 -- }}}
 
 -- Tidal {{{
--- vimrc: Vundle > vim-tidal. Same plugin with no settings in either file, so
--- it behaves the same in both editors. maplocalleader is unset, so its keys
--- start with `\`: `\s` sends the line (or selection), `\ss` or <C-e> sends the
--- paragraph, `\h` or <C-h> hushes, `\1`..`\9` silence d1..d9.
--- Note (both editors): in .tidal buffers, vim-tidal's <C-h> replaces the
---   vimrc's Movement > `<C-h>` window move.
+-- vimrc: Vundle > vim-tidal. Same plugin, no settings in either file. Keys:
+-- `\s` line or selection, `\ss` or <C-e> paragraph, `\h` or <C-h> hush
+-- (overriding the <C-h> window move), `\1`..`\9` silence d1..d9.
 -- }}}
 
 -- Terminal {{{
--- NVIM: carried over from the old nvimrc; the vimrc has no terminal mappings.
--- `,c` opens a terminal in the current window, ready to type in. When moving
--- into a terminal window, press `i` to type. Esc returns to Normal mode
--- (to scroll, search, yank; `i` goes back), so Esc no longer reaches programs
--- in the terminal. <C-[> is mapped too: terminals that support extended keys
--- send it as a different key from Esc.
+-- NVIM: `,c` opens a terminal ready to type; in other terminal windows press
+-- `i`. Esc goes back to Normal mode (and so never reaches the program).
+-- <C-[> too, as some terminals send it as a separate key.
 vim.keymap.set('t', '<Esc>', [[<C-\><C-n>]])
 vim.keymap.set('t', '<C-[>', [[<C-\><C-n>]])
 vim.keymap.set('n', '<leader>c', '<Cmd>terminal<CR>i')
--- SYNC: these mirror vimrc: Movement > `nmap <C-j> <C-w>j` etc., so the same
---   keys move between windows from inside a terminal.
+-- SYNC: vimrc: Movement > <C-hjkl> window moves, from terminal mode too.
 vim.keymap.set('t', '<C-j>', [[<C-\><C-n><C-w>j]])
 vim.keymap.set('t', '<C-k>', [[<C-\><C-n><C-w>k]])
 vim.keymap.set('t', '<C-h>', [[<C-\><C-n><C-w>h]])
 vim.keymap.set('t', '<C-l>', [[<C-\><C-n><C-w>l]])
--- The File tree `,f` mapping above, from terminal mode.
 vim.keymap.set('t', '<leader>f', [[<C-\><C-n><Cmd>NvimTreeToggle<CR>]])
--- SYNC: the vimrc skips its trailing-space and tab highlights in terminals,
---   but `,c` (:terminal) becomes one only after that check, so clear them here.
+-- SYNC: the vimrc skips trailing-space/tab highlights in terminals, but
+--   :terminal (`,c`) only becomes one after that check.
 vim.api.nvim_create_autocmd('TermOpen', { command = 'match none | 2match none' })
 -- }}}
