@@ -8,7 +8,7 @@
 --      (options, mappings, functions, folding, UltiSnips settings), except the
 --      parts wrapped in `if !has('nvim')`: the Vundle block and the ,a ,z ,f
 --      mappings for ALE, CtrlP and NERDTree.
---   3. The rest of this file supplies Neovim replacements for those Vim-only
+--   3. The rest of this file supplies Neovim replacements for most Vim-only
 --      parts, plus a few Neovim-only extras.
 --
 -- Comment tags, for checking this file against the vimrc:
@@ -26,7 +26,7 @@
 --   VundleVim/Vundle.vim      -> vim.pack, built in (0.12+)
 --   scrooloose/nerdtree       -> nvim-tree.lua                (File tree)
 --   ctrlpvim/ctrlp.vim        -> built-in :find, no plugin    (Fuzzy file finder)
---   dense-analysis/ale        -> built-in LSP + nvim-lspconfig (LSP and diagnostics)
+--   dense-analysis/ale        -> built-in LSP + nvim-lspconfig (LSP)
 --   vim-airline/vim-airline   -> lualine.nvim                 (UI)
 --   sbl/scvim                 -> scnvim                       (SuperCollider)
 --   SirVer/ultisnips          -> same plugin                  (added just below)
@@ -217,15 +217,15 @@ end
 vim.keymap.set('n', '<leader>z', ':find ')
 -- }}}
 
--- LSP and diagnostics {{{
+-- LSP {{{
 -- vimrc: Vundle > ALE; UI Config > `,a` ALEToggle;
 --        Windows and Tabs > g:ale_pattern_options.
 -- ALE ran external linters; Neovim uses language servers instead. A server is
 -- only enabled if its program is installed (e.g. `dnf install texlab`), so
--- with none installed this section does nothing.
--- DIFFERS: the vimrc turns ALE off for .tex files. Here texlab is enabled for
---   .tex when installed (it adds \ref/\cite completion), so .tex files can
---   show diagnostics that Vim doesn't. Remove 'texlab' to match Vim.
+-- with none installed this section does nothing. Errors and warnings show
+-- with Neovim's defaults: underlined, with a marker in the left column.
+-- DIFFERS: the vimrc turns ALE off for .tex files; texlab is on here.
+-- DIFFERS: no `,a` toggle (ALEToggle in Vim).
 -- NVIM: built-in LSP maps: K hover, grn rename, gra code action,
 --   grr references, gri implementation, gO symbols, [d / ]d next/previous
 --   diagnostic, <C-s> signature help (Insert mode).
@@ -235,15 +235,6 @@ for _, name in ipairs({ 'texlab', 'pyright', 'ruff', 'bashls', 'clangd', 'lua_ls
     vim.lsp.enable(name)
   end
 end
--- Messages are shown at the end of the line, like ALE's virtual text.
-vim.diagnostic.config({ virtual_text = true, severity_sort = true })
--- SYNC: `,a` toggles, like ALEToggle, and reports ON/OFF the way the vimrc's
---   ToggleCmd() does.
-vim.keymap.set('n', '<leader>a', function()
-  local on = not vim.diagnostic.is_enabled()
-  vim.diagnostic.enable(on)
-  print('diagnostics ' .. (on and 'ON' or 'OFF'))
-end)
 -- }}}
 
 -- SuperCollider {{{

@@ -77,7 +77,7 @@ set number
 nnoremap <leader>l :call ToggleCmd("number")<CR>
 " toggle relative numbers
 noremap <leader>r :call ToggleCmd("relativenumber")<CR>
-if !has('nvim') " SYNC: nvim maps ,a and ,z in rcfiles/nvim/init.lua
+if !has('nvim') " SYNC: nvim maps ,z in rcfiles/nvim/init.lua (,a is Vim-only)
 " toggle ALE Linting
 noremap <leader>a :ALEToggle<CR>
 " Fuzzy file find by CTRLP
