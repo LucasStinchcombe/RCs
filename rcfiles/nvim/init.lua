@@ -25,7 +25,7 @@
 -- vimrc: Vundle > Plugin list. Each Vim plugin and what Neovim uses instead:
 --   VundleVim/Vundle.vim      -> vim.pack, built in (0.12+)
 --   scrooloose/nerdtree       -> nvim-tree.lua                (File tree)
---   ctrlpvim/ctrlp.vim        -> built-in :find, no plugin    (Fuzzy file finder)
+--   ctrlpvim/ctrlp.vim        -> mini.pick                    (Fuzzy file finder)
 --   dense-analysis/ale        -> built-in LSP + nvim-lspconfig (LSP and diagnostics)
 --   vim-airline/vim-airline   -> lualine.nvim                 (UI)
 --   sbl/scvim                 -> scnvim                       (SuperCollider)
@@ -47,6 +47,7 @@
 vim.pack.add({
   'https://github.com/nvim-lualine/lualine.nvim',
   'https://github.com/nvim-tree/nvim-tree.lua',
+  'https://github.com/nvim-mini/mini.pick',
   'https://github.com/neovim/nvim-lspconfig',
   'https://github.com/davidgranstrom/scnvim',
   'https://github.com/tidalcycles/vim-tidal',
@@ -157,64 +158,34 @@ vim.keymap.set('n', '<leader>f', '<Cmd>NvimTreeToggle<CR>')
 
 -- Fuzzy file finder {{{
 -- vimrc: UI Config > `,z` CtrlP; nerdTree > g:ctrlp_custom_ignore;
---        Tabs and Spaces > wildignore; Utils > `set path+=**`.
--- CtrlP is replaced by Neovim's own :find. `findfunc` lists files with
--- ripgrep, and command-line autocompletion shows the matches as you type.
--- `,z` opens `:find `; <Tab>/<S-Tab> pick a match, <CR> opens it.
--- SYNC: `ignore` = the ctrlp_custom_ignore extensions plus the wildignore
---   directories (node_modules, venv).
--- DIFFERS: ripgrep also skips anything listed in .gitignore; CtrlP doesn't.
---   Both skip hidden files.
--- DIFFERS: if rg isn't installed, :find falls back to the vimrc's `path+=**`
---   and wildignore, with no popup.
-if vim.fn.executable('rg') == 1 then
-  local ignore = {
-    'node_modules', 'venv',
-    '*.aux', '*.log', '*.toc', '*.bbl', '*.blg', '*.out', '*.fdb_latexmk', '*.fls', '*.pdf',
-  }
-  local files -- cached for one :find, cleared when the command line closes
-  function _G.RgFind(arg, _)
-    if not files then
-      local cmd = { 'rg', '--files' }
-      for _, glob in ipairs(ignore) do
-        vim.list_extend(cmd, { '--glob', '!' .. glob })
-      end
-      files = vim.fn.systemlist(cmd)
-    end
-    return arg == '' and files or vim.fn.matchfuzzy(files, arg)
-  end
-  vim.o.findfunc = 'v:lua.RgFind'
-
-  -- The popup only opens for :find. 'wildmode' is changed while a :find is
-  -- being typed and restored afterwards, so <Tab> completion in other
-  -- commands behaves as before (the vimrc doesn't set 'wildmode').
-  local find_group = vim.api.nvim_create_augroup('user_find', { clear = true })
-  local saved_wildmode
-  vim.api.nvim_create_autocmd('CmdlineChanged', {
-    group = find_group,
-    pattern = ':',
-    callback = function()
-      if not vim.fn.getcmdline():match('^%s*fin?d?!?%s') then return end
-      if not saved_wildmode then
-        saved_wildmode = vim.o.wildmode
-        vim.o.wildmode = 'noselect:lastused,full'
-      end
-      vim.fn.wildtrigger()
-    end,
-  })
-  vim.api.nvim_create_autocmd('CmdlineLeave', {
-    group = find_group,
-    pattern = ':',
-    callback = function()
-      files = nil -- rescan on the next :find
-      if saved_wildmode then
-        vim.o.wildmode = saved_wildmode
-        saved_wildmode = nil
-      end
-    end,
-  })
+--        Tabs and Spaces > wildignore.
+-- mini.pick stands in for CtrlP, with CtrlP's keys: <C-j>/<C-k> (or the
+-- arrows) move, <CR> opens, <C-x>/<C-v>/<C-t> open in a split/vsplit/tab,
+-- <C-z> marks, <Esc> closes. Like CtrlP, it searches from the nearest folder
+-- containing .git, or else the current directory.
+-- SYNC: the ignore globs = the ctrlp_custom_ignore extensions plus the
+--   wildignore directories (node_modules, venv).
+-- DIFFERS: ripgrep (rg) lists the files and also skips anything in
+--   .gitignore; CtrlP doesn't. Both skip hidden files. Without rg, mini.pick
+--   lists files its own way and the ignore globs don't apply.
+-- DIFFERS: other keys are mini.pick's own, e.g. <Tab> previews the file and
+--   <C-f>/<C-b> scroll it (in CtrlP: expand a dir; switch mode).
+local pick = require('mini.pick')
+pick.setup({
+  mappings = { move_down = '<C-j>', move_up = '<C-k>', choose_in_split = '<C-x>', mark = '<C-z>' },
+})
+local rg = { 'rg', '--files', '--color=never' }
+for _, glob in ipairs({ 'node_modules', 'venv', '*.aux', '*.log', '*.toc', '*.bbl', '*.blg', '*.out', '*.fdb_latexmk', '*.fls', '*.pdf' }) do
+  vim.list_extend(rg, { '--glob', '!' .. glob })
 end
-vim.keymap.set('n', '<leader>z', ':find ')
+vim.keymap.set('n', '<leader>z', function()
+  local opts = { source = { name = 'Files', cwd = vim.fs.root(0, '.git') } }
+  if vim.fn.executable('rg') == 1 then
+    pick.builtin.cli({ command = rg }, opts)
+  else
+    pick.builtin.files(nil, opts)
+  end
+end)
 -- }}}
 
 -- LSP and diagnostics {{{
