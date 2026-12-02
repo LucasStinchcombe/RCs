@@ -86,56 +86,21 @@ vim.cmd.source(vim.fs.dirname(vim.fn.resolve(vim.fn.stdpath('config'))) .. '/vim
 -- }}}
 
 -- UI {{{
--- Colours: the built-in `vim` colorscheme, which is Vim's own classic default
--- colours (yellow, cyan, pink, magenta, green and orange on the terminal's
--- background), toned down by `punch` below, with the vimrc's colour tweaks on
--- top. It's loaded in Shared vimrc above, just before the vimrc. To try
--- others live: `:colorscheme <Tab>`; to keep one, change the name there.
--- Built-ins from calmest to punchiest: default, habamax, lunaperche, sorbet,
--- slate, retrobox, vim, wildcharm.
--- SYNC: Vim has no :colorscheme either, so both editors use Vim's default
---   colours (the hues match; Neovim's are less saturated).
+-- Colours: the built-in `vim` colorscheme (Vim's classic default colours),
+-- loaded in Shared vimrc above so the vimrc's `highlight` tweaks land on top.
+-- Try others live with `:colorscheme <Tab>`; to keep one, change the name there.
+-- SYNC: Vim has no :colorscheme, so it uses these same default colours.
 -- vimrc: UI Config > `background=dark`, `highlight Comment/Search/IncSearch/
---          TrailingSpace`;
---        Tabs and Spaces > `highlight Tabs`;
+--          TrailingSpace` (and its `2match`);
+--        Tabs and Spaces > `highlight Tabs` (and its `match`);
 --        Windows and Tabs > `highlight DiffAdd/DiffDelete/DiffChange/DiffText/
 --          Directory`.
--- NVIM: 24-bit colour (kept from the old nvimrc). The vimrc doesn't set it, so
---   Vim draws with each highlight's cterm colours and Neovim with its gui ones.
--- DIFFERS: as a result, where the vimrc gives only cterm colours Neovim
---   ignores them: Search keeps the colorscheme's black on yellow (grey on
---   blue in Vim). Where both are given they don't always agree: the Diff
---   groups are bold green on dark blue in Vim (cterm) but red in Neovim
---   (guibg=Red).
--- TrailingSpace and Tabs are set up entirely by the vimrc (colours and
--- matching), so nothing is needed here.
+-- NVIM: 24-bit colour (kept from the old nvimrc). Vim draws each highlight's
+--   cterm colours (from the terminal's palette), Neovim its gui ones, so the
+--   same colours are brighter here.
+-- SYNC: every vimrc `highlight` needs gui* colours matching its cterm* ones,
+--   or Neovim ignores it.
 vim.o.termguicolors = true
-
--- `punch` sets how saturated the `vim` colorscheme's syntax colours are:
--- 1 is as in Vim, 0 is grey. Each colour keeps its brightness. Re-applied
--- whenever the colorscheme is (re)loaded.
-local punch = 0.8
-local function tone(rgb)
-  local r, g, b = bit.rshift(rgb, 16), bit.band(bit.rshift(rgb, 8), 0xff), bit.band(rgb, 0xff)
-  local y = 0.299 * r + 0.587 * g + 0.114 * b
-  local function mix(c) return math.floor(y + punch * (c - y) + 0.5) end
-  return mix(r) * 0x10000 + mix(g) * 0x100 + mix(b)
-end
-local function tone_syntax()
-  if vim.g.colors_name ~= 'vim' then return end
-  for _, name in ipairs({ 'Constant', 'Special', 'Identifier', 'Statement', 'PreProc', 'Type' }) do
-    local hl = vim.api.nvim_get_hl(0, { name = name })
-    if hl.fg then
-      hl.fg = tone(hl.fg)
-      vim.api.nvim_set_hl(0, name, hl)
-    end
-  end
-end
-tone_syntax()
-vim.api.nvim_create_autocmd('ColorScheme', {
-  group = vim.api.nvim_create_augroup('tone_syntax', { clear = true }),
-  callback = tone_syntax,
-})
 
 -- Statusline. vimrc: Vundle > vim-airline (the vimrc has no airline settings).
 -- ASCII only (no icon font), in keeping with the vimrc's ASCII NERDTree arrows.

@@ -98,8 +98,8 @@ highlight TrailingSpace ctermbg=red guibg=red
 autocmd BufWinEnter * 2match TrailingSpace /\s\+$/
 " Green Comments
 highlight Comment ctermfg=008000 guifg=#008000
-" Blue Search Hits
-highlight Search ctermfg=grey ctermbg=blue
+" Blue Search Hits (gui* for Neovim's 24-bit colour)
+highlight Search ctermfg=grey ctermbg=blue guifg=LightGrey guibg=Blue
 " Purple Sed Subsitution Cursor
 highlight IncSearch cterm=bold ctermfg=white ctermbg=magenta gui=bold guifg=white guibg=purple
 " }}} UI Config
@@ -205,11 +205,12 @@ let g:ale_pattern_options = {
 \   '.*\.tex$': {'ale_enabled': 0},
 \}
 
-highlight DiffAdd    cterm=bold ctermfg=10 ctermbg=17 gui=none guifg=bg guibg=Red
-highlight DiffDelete cterm=bold ctermfg=10 ctermbg=17 gui=none guifg=bg guibg=Red
-highlight DiffChange cterm=bold ctermfg=10 ctermbg=17 gui=none guifg=bg guibg=Red
-highlight DiffText   cterm=bold ctermfg=10 ctermbg=88 gui=none guifg=bg guibg=Red
-highlight Directory  cterm=bold ctermfg=105  guifg=#8787ff
+" gui* match the cterm colours, for Neovim's 24-bit colour
+highlight DiffAdd    cterm=bold ctermfg=10 ctermbg=17 gui=bold guifg=#00ff00 guibg=#00005f
+highlight DiffDelete cterm=bold ctermfg=10 ctermbg=17 gui=bold guifg=#00ff00 guibg=#00005f
+highlight DiffChange cterm=bold ctermfg=10 ctermbg=17 gui=bold guifg=#00ff00 guibg=#00005f
+highlight DiffText   cterm=bold ctermfg=10 ctermbg=88 gui=bold guifg=#00ff00 guibg=#870000
+highlight Directory  cterm=bold ctermfg=105 gui=bold guifg=#8787ff
 
 " Plugin configuration below this line
 " -----------------------------------------------------
