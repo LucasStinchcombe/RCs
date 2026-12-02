@@ -219,7 +219,7 @@ highlight Directory  cterm=bold ctermfg=105 gui=bold guifg=#8787ff
 if !has('nvim') " nvim uses nvim-tree, see init.lua
 nmap <silent> <leader>f :NERDTreeToggle<cr>
 endif
-" SYNC: arrows and NERDTreeIgnore are copied to rcfiles/nvim/init.lua > File tree
+" Neovim's nvim-tree reads the arrows and NERDTreeIgnore too (rcfiles/nvim/init.lua > File tree)
 let NERDTreeDirArrows=0
 let NERDTreeDirArrowExpandable='+'
 let NERDTreeDirArrowCollapsible='~'

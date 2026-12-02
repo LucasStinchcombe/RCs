@@ -116,50 +116,43 @@ require('lualine').setup({
 
 -- File tree {{{
 -- vimrc: nerdTree > `,f` NERDTreeToggle, NERDTreeDirArrow*, NERDTreeIgnore.
--- SYNC: arrows '+' (closed) and '~' (open) = NERDTreeDirArrowExpandable and
---   NERDTreeDirArrowCollapsible.
--- SYNC: filters.custom = NERDTreeIgnore (the same names, in Lua strings,
---   hence the doubled backslashes).
--- DIFFERS: every pattern here ends in $. The vimrc's '\.fls', '\.blg' and
---   '\.bbl' don't, so NERDTree also hides names like foo.bbl.bak.
--- DIFFERS: '^\\.git$' is extra. NERDTree hides every dotfile by default;
---   nvim-tree shows them, so only .git is hidden.
--- git_ignored = false shows gitignored files, as NERDTree does.
--- NERDTree's open keys, added on top of nvim-tree's defaults (`g?` lists them):
---   i  horizontal split    (nvim-tree: <C-x>)
---   s  vertical split      (nvim-tree: <C-v>; replaces its `s` = system open)
---   t  new tab             (nvim-tree: <C-t>)
---   go preview, keeping the cursor in the tree (nvim-tree: <Tab>)
--- The splits open next to the last window you used, as in NERDTree, rather
--- than nvim-tree's default of asking which window to split.
--- DIFFERS: NERDTree's other keys aren't copied, and nvim-tree uses some of
---   them for file operations, e.g. `x` cut, `p` paste, `u` rename, `m` mark.
-local function tree_on_attach(bufnr)
-  local api = require('nvim-tree.api')
-  api.map.on_attach.default(bufnr)
-  local function map(lhs, fn, desc)
-    vim.keymap.set('n', lhs, fn, { buffer = bufnr, nowait = true, silent = true, desc = 'nvim-tree: ' .. desc })
-  end
-  map('i', api.node.open.horizontal_no_picker, 'Open: Horizontal Split')
-  map('s', api.node.open.vertical_no_picker, 'Open: Vertical Split')
-  map('t', api.node.open.tab, 'Open: New Tab')
-  map('go', api.node.open.preview_no_picker, 'Open Preview')
-end
-
+-- nvim-tree stands in for NERDTree. The arrows and the ignore list are read
+-- from the vimrc's NERDTree settings, so change them there.
+-- Keys: nvim-tree's own (`g?` lists them) plus NERDTree's open keys:
+--   i split, s vsplit (replacing nvim-tree's `s`, open with the system app),
+--   t tab, go preview (the cursor stays in the tree).
+-- DIFFERS: NERDTree's other keys aren't copied; nvim-tree uses some of them
+--   for file operations, e.g. `x` cut, `p` paste, `u` rename, `m` mark.
+-- DIFFERS: NERDTree hides every dotfile; nvim-tree shows them, so only .git
+--   is hidden.
 require('nvim-tree').setup({
-  on_attach = tree_on_attach,
+  on_attach = function(buf)
+    local api = require('nvim-tree.api')
+    api.map.on_attach.default(buf)
+    -- 'n' = Normal mode; `buffer` limits the key to the tree window. The
+    -- _no_picker versions split the last window you used, like NERDTree,
+    -- instead of asking which window to split.
+    local function map(key, action) vim.keymap.set('n', key, action, { buffer = buf }) end
+    map('i', api.node.open.horizontal_no_picker)
+    map('s', api.node.open.vertical_no_picker)
+    map('t', api.node.open.tab)
+    map('go', api.node.open.preview_no_picker)
+  end,
   renderer = {
     icons = {
-      show = { file = false, folder = false, folder_arrow = true, git = false },
-      glyphs = { folder = { arrow_closed = '+', arrow_open = '~' } },
+      show = { file = false, folder = false, git = false }, -- no icon font
+      glyphs = { folder = {
+        arrow_closed = vim.g.NERDTreeDirArrowExpandable,
+        arrow_open = vim.g.NERDTreeDirArrowCollapsible,
+      } },
     },
   },
   filters = {
-    git_ignored = false,
-    custom = { '^\\.git$', '\\.pdf$', '\\.aux$', '\\.axp$', '\\.fdb_latexmk$', '\\.fls$', '\\.blg$', '\\.bbl$' },
+    git_ignored = false, -- show gitignored files, as NERDTree does
+    custom = { '^\\.git$', unpack(vim.g.NERDTreeIgnore) },
   },
 })
-vim.keymap.set('n', '<leader>f', '<Cmd>NvimTreeToggle<CR>', { silent = true })
+vim.keymap.set('n', '<leader>f', '<Cmd>NvimTreeToggle<CR>')
 -- }}}
 
 -- Fuzzy file finder {{{
