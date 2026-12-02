@@ -31,4 +31,7 @@ rc_install()
     if ! python3 -c 'import pynvim' 2>/dev/null; then
         echo "Note: UltiSnips needs pynvim in neovim: sudo dnf install python3-neovim"
     fi
+    if ! command -v rg >/dev/null; then
+        echo "Note: ,z fuzzy file finding in neovim needs ripgrep: sudo dnf install ripgrep"
+    fi
 }
